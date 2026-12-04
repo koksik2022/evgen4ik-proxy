@@ -110,6 +110,7 @@ Optional — Telegram WEB proxy (tg-webproxy), managed by /usr/local/sbin/tgwp-c
 """
 from __future__ import annotations
 
+from urllib.parse import unquote
 import asyncio
 import html
 import json
@@ -647,7 +648,7 @@ def web_card(c: dict) -> str:
         f"<code>{e(c['link'])}</code>",
         "",
         "Вручную: Настройки → Продвинутые → Тип соединения → Добавить прокси → <b>WEB</b>",
-        f"Сервер: <code>{e(host.group(1) if host else '?')}</code>",
+        f"Сервер: <code>{e(unquote(host.group(1)) if host else '?')}</code>",
         f"Secret: <code>{e(sec.group(1) if sec else '?')}</code>",
         "",
         "Нужен Telegram Desktop ≥ 7.1.1 или Android beta 12.10.2+; iOS пока не поддерживает.",
@@ -840,6 +841,7 @@ SSH_ORIGINAL_COMMAND. Бот на этом же сервере ходит чер
 
 Лимит MTProxy: не больше 16 секретов (assert в net-tcp-rpc-ext-server.c).
 """
+import base64
 import fcntl
 import json
 import os
@@ -905,7 +907,8 @@ def hostname() -> str:
 
 
 def link(secret: str) -> str:
-    return f"tg://webproxy?server={hostname()}&secret={secret}"
+    return (f"tg://webproxy?server={hostname()}%2F{info_env().get('BASE_PATH', '').strip(chr(34))}"
+            f"&secret={base64.urlsafe_b64encode(bytes([0x70]) + bytes.fromhex(secret)).decode().rstrip('=')}")
 
 
 def write_atomic(path: str, data: str, mode: int, owner: str, group: str) -> None:
